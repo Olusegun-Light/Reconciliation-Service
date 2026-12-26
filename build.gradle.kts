@@ -35,3 +35,14 @@ dependencies {
 tasks.withType<Test> {
 	useJUnitPlatform()
 }
+
+tasks.register("serviceInfo") {
+	group = "help"
+	description = "Prints the service name, version and Java version"
+	val name = project.name
+	val version = project.version
+	val javaVersion = java.toolchain.languageVersion
+	doLast {
+		println("$name $version (Java ${javaVersion.get()})")
+	}
+}

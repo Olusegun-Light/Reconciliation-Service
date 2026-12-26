@@ -24,5 +24,6 @@ class AboutControllerTest {
         assertThat(result).bodyJson().extractingPath("$.name").isEqualTo("reconciliation-service");
         assertThat(result).bodyJson().extractingPath("$.version").isEqualTo("0.0.1-SNAPSHOT");
         assertThat(result).bodyJson().extractingPath("$.builtAt").isNotNull();
+        assertThat(result).bodyJson().extractingPath("$.javaVersion").asString().startsWith("25");
     }
 }
