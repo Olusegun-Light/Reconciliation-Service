@@ -6,6 +6,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -33,6 +34,10 @@ public class StatementImportService {
             Statement winner = statements.findByFileHash(hash).orElseThrow(() -> raceLost);
             throw new DuplicateStatementException(winner.getId());
         }
+    }
+
+    public List<Statement> list() {
+        return statements.findAllByOrderByUploadedAtDesc();
     }
 
     public Statement get(UUID id) {

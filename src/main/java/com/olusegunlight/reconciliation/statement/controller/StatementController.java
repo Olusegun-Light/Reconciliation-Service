@@ -16,6 +16,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.io.IOException;
 import java.net.URI;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -39,5 +40,10 @@ public class StatementController {
     @GetMapping("/{id}")
     StatementResponse get(@PathVariable UUID id) {
         return StatementResponse.from(importService.get(id));
+    }
+
+    @GetMapping
+    List<StatementResponse> list() {
+        return importService.list().stream().map(StatementResponse::from).toList();
     }
 }

@@ -73,6 +73,18 @@ class StatementControllerTest {
                 .hasStatus(HttpStatus.NOT_FOUND);
     }
 
+    @Test
+    void listsStatementsNewestFirst() {
+        upload("november.csv", CSV + "S2,2026-11-30,10.00,OUT,FLW-2,FEE\n");
+        upload("december.csv", CSV);
+
+        MvcTestResult result = mvc.get().uri("/api/v1/statements").exchange();
+
+        assertThat(result).hasStatusOk();
+        assertThat(result).bodyJson().extractingPath("$[*].fileName").asArray()
+                .containsExactly("december.csv", "november.csv");
+    }
+
     private MvcTestResult upload(String fileName, String content) {
         MockMultipartFile file = new MockMultipartFile("file", fileName, "text/csv",
                 content.getBytes(StandardCharsets.UTF_8));
