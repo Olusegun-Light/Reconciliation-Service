@@ -1,5 +1,6 @@
 package com.olusegunlight.reconciliation.statement.controller;
 
+import com.olusegunlight.reconciliation.statement.dto.StatementLineResponse;
 import com.olusegunlight.reconciliation.statement.dto.StatementResponse;
 import com.olusegunlight.reconciliation.statement.entity.Statement;
 import com.olusegunlight.reconciliation.statement.service.StatementImportService;
@@ -45,5 +46,10 @@ public class StatementController {
     @GetMapping
     List<StatementResponse> list() {
         return importService.list().stream().map(StatementResponse::from).toList();
+    }
+
+    @GetMapping("/{id}/lines")
+    List<StatementLineResponse> lines(@PathVariable UUID id) {
+        return importService.lines(id).stream().map(StatementLineResponse::from).toList();
     }
 }

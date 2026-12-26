@@ -1,8 +1,10 @@
 package com.olusegunlight.reconciliation.statement.service;
 
 import com.olusegunlight.reconciliation.statement.entity.Statement;
+import com.olusegunlight.reconciliation.statement.entity.StatementLineEntity;
 import com.olusegunlight.reconciliation.statement.parser.CsvStatementParser;
 import com.olusegunlight.reconciliation.statement.parser.ParsedLine;
+import com.olusegunlight.reconciliation.statement.repository.StatementLineRepository;
 import com.olusegunlight.reconciliation.statement.repository.StatementRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -15,10 +17,12 @@ import java.util.UUID;
 public class StatementImportService {
 
     private final StatementRepository statements;
+    private final StatementLineRepository statementLines;
     private final CsvStatementParser parser;
 
-    public StatementImportService(StatementRepository statements, CsvStatementParser parser) {
+    public StatementImportService(StatementRepository statements, CsvStatementParser parser, StatementLineRepository statement) {
         this.statements = statements;
+        this.statementLines = statement;
         this.parser = parser;
     }
 
@@ -46,6 +50,13 @@ public class StatementImportService {
 
     public List<Statement> list() {
         return statements.findAllByOrderByUploadedAtDesc();
+    }
+
+    public List<StatementLineEntity> lines(UUID statementId) {
+        if (!statements.existsById(statementId)) {
+            throw new StatementNotFoundException(statementId);
+        }
+        return statementLines.findByStatementIdOrderByLineNumber(statementId);
     }
 
     public Statement get(UUID id) {

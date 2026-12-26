@@ -13,8 +13,10 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 @Component
 public class CsvStatementParser {
@@ -28,6 +30,7 @@ public class CsvStatementParser {
     public List<ParsedLine> parse(byte[] content) {
         List<ParsedLine> lines = new ArrayList<>();
         List<LineError> errors = new ArrayList<>();
+        Map<String, Integer> firstLineById = new HashMap<>();
 
         try (MappingIterator<String[]> rows = mapper.readerFor(String[].class).readValues(content)) {
             checkHeader(rows);
@@ -38,7 +41,12 @@ public class CsvStatementParser {
                     continue;
                 }
                 try {
-                    lines.add(new ParsedLine(lineNumber, toStatementLine(row)));
+                    StatementLine line = toStatementLine(row);
+                    Integer firstSeen = firstLineById.putIfAbsent(line.id(), lineNumber);
+                    if (firstSeen != null) {
+                        throw new IllegalArgumentException("id " + line.id() + " already used on line " + firstSeen);
+                    }
+                    lines.add(new ParsedLine(lineNumber, line));
                 } catch (IllegalArgumentException e) {
                     errors.add(new LineError(lineNumber, e.getMessage()));
                 }

@@ -75,6 +75,15 @@ class CsvStatementParserTest {
         assertThat(ex.getErrors()).extracting(LineError::message).containsExactly("The file has no statement lines");
     }
 
+    @Test
+    void rejectsAnIdUsedTwiceInOneFile() {
+        InvalidStatementFileException ex = parseExpectingErrors(HEADER
+                + "S1,2026-12-26,10.00,CR,FLW-1,FIRST\n"
+                + "S1,2026-12-26,20.00,CR,FLW-2,AGAIN\n");
+
+        assertThat(ex.getErrors()).containsExactly(new LineError(3, "id S1 already used on line 2"));
+    }
+
     private List<ParsedLine> parse(String csv) {
         return parser.parse(csv.getBytes(StandardCharsets.UTF_8));
     }

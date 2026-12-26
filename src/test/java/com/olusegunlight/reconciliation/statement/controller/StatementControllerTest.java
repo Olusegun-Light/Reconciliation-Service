@@ -102,6 +102,25 @@ class StatementControllerTest {
         assertThat(lines.count()).isZero();
     }
 
+    @Test
+    void returnsTheLinesOfAStatementInFileOrder() {
+        upload("december.csv", CSV + "S2,2026-12-27,150.50,DR,,BANK CHARGE\n");
+        String id = statements.findAll().getFirst().getId().toString();
+
+        MvcTestResult result = mvc.get().uri("/api/v1/statements/{id}/lines", id).exchange();
+
+        assertThat(result).hasStatusOk();
+        assertThat(result).bodyJson().extractingPath("$[*].bankLineId").asArray().containsExactly("S1", "S2");
+        assertThat(result).bodyJson().extractingPath("$[1].amountMinor").isEqualTo(15_050);
+        assertThat(result).bodyJson().extractingPath("$[1].flow").isEqualTo("OUT");
+    }
+
+    @Test
+    void linesOfAnUnknownStatementAreNotFound() {
+        assertThat(mvc.get().uri("/api/v1/statements/{id}/lines", "00000000-0000-0000-0000-000000000000").exchange())
+                .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
     private MvcTestResult upload(String fileName, String content) {
         MockMultipartFile file = new MockMultipartFile("file", fileName, "text/csv",
                 content.getBytes(StandardCharsets.UTF_8));
