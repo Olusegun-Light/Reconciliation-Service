@@ -1,6 +1,8 @@
 package com.olusegunlight.reconciliation.statement.service;
 
 import com.olusegunlight.reconciliation.statement.entity.Statement;
+import com.olusegunlight.reconciliation.statement.parser.CsvStatementParser;
+import com.olusegunlight.reconciliation.statement.parser.ParsedLine;
 import com.olusegunlight.reconciliation.statement.repository.StatementRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -13,9 +15,11 @@ import java.util.UUID;
 public class StatementImportService {
 
     private final StatementRepository statements;
+    private final CsvStatementParser parser;
 
-    public StatementImportService(StatementRepository statements) {
+    public StatementImportService(StatementRepository statements, CsvStatementParser parser) {
         this.statements = statements;
+        this.parser = parser;
     }
 
     public Statement importFile(String fileName, byte[] content) {
@@ -28,8 +32,12 @@ public class StatementImportService {
             throw new DuplicateStatementException(existing.getId());
         });
 
+        List<ParsedLine> lines = parser.parse(content);
+        Statement statement = new Statement(fileName, hash, content.length, Instant.now());
+        lines.forEach(parsed -> statement.addLine(parsed.lineNumber(), parsed.line()));
+
         try {
-            return statements.saveAndFlush(new Statement(fileName, hash, content.length, Instant.now()));
+            return statements.saveAndFlush(statement);
         } catch (DataIntegrityViolationException raceLost) {
             Statement winner = statements.findByFileHash(hash).orElseThrow(() -> raceLost);
             throw new DuplicateStatementException(winner.getId());

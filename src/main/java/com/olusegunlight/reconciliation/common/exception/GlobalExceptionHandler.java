@@ -1,5 +1,6 @@
 package com.olusegunlight.reconciliation.common.exception;
 
+import com.olusegunlight.reconciliation.statement.parser.InvalidStatementFileException;
 import com.olusegunlight.reconciliation.statement.service.DuplicateStatementException;
 import com.olusegunlight.reconciliation.statement.service.StatementNotFoundException;
 import org.springframework.http.HttpStatus;
@@ -30,6 +31,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleBadInput(IllegalArgumentException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
         problem.setTitle("Invalid request");
+        return problem;
+    }
+
+    @ExceptionHandler(InvalidStatementFileException.class)
+    ProblemDetail handleInvalidFile(InvalidStatementFileException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
+        problem.setTitle("Invalid statement file");
+        problem.setProperty("errors", ex.getErrors());
         return problem;
     }
 }

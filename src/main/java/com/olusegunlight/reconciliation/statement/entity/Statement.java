@@ -1,13 +1,18 @@
 package com.olusegunlight.reconciliation.statement.entity;
 
+import com.olusegunlight.reconciliation.domain.StatementLine;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -30,6 +35,12 @@ public class Statement {
     @Column(nullable = false)
     private Instant uploadedAt;
 
+    @Column(nullable = false)
+    private int lineCount;
+
+    @OneToMany(mappedBy = "statement", cascade = CascadeType.ALL)
+    private List<StatementLineEntity> lines = new ArrayList<>();
+
     protected Statement() {
     }
 
@@ -38,6 +49,11 @@ public class Statement {
         this.fileHash = fileHash;
         this.sizeBytes = sizeBytes;
         this.uploadedAt = uploadedAt;
+    }
+
+    public void addLine(int lineNumber, StatementLine line) {
+        lines.add(new StatementLineEntity(this, lineNumber, line));
+        lineCount = lines.size();
     }
 
     public UUID getId() {
@@ -58,5 +74,9 @@ public class Statement {
 
     public Instant getUploadedAt() {
         return uploadedAt;
+    }
+
+    public int getLineCount() {
+        return lineCount;
     }
 }

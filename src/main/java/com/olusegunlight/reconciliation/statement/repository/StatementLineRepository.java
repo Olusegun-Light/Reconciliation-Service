@@ -1,0 +1,9 @@
+package com.olusegunlight.reconciliation.statement.repository;
+
+import com.olusegunlight.reconciliation.statement.entity.StatementLineEntity;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.UUID;
+
+public interface StatementLineRepository extends JpaRepository<StatementLineEntity, UUID> {
+}

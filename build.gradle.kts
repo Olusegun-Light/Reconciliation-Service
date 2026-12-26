@@ -27,6 +27,7 @@ dependencies {
 	implementation(libs.spring.boot.starter.validation)
 	implementation(libs.springdoc.webmvc.ui)
 	implementation(libs.bundles.persistence)
+	implementation(libs.jackson.dataformat.csv)
 	runtimeOnly(libs.postgresql)
 
 	testImplementation(libs.spring.boot.test.webmvc)

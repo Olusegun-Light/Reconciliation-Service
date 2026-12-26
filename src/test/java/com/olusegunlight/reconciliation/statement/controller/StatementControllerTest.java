@@ -1,6 +1,7 @@
 package com.olusegunlight.reconciliation.statement.controller;
 
 import com.olusegunlight.reconciliation.TestcontainersConfiguration;
+import com.olusegunlight.reconciliation.statement.repository.StatementLineRepository;
 import com.olusegunlight.reconciliation.statement.repository.StatementRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,7 +25,7 @@ class StatementControllerTest {
 
     private static final String CSV = """
             id,value_date,amount,direction,reference,narration
-            S1,2026-12-26,5000.00,IN,FLW-1,TRF FROM ADA OBI
+            S1,2026-12-26,5000.00,CR,FLW-1,TRF FROM ADA OBI
             """;
 
     @Autowired
@@ -32,6 +33,9 @@ class StatementControllerTest {
 
     @Autowired
     StatementRepository statements;
+
+    @Autowired
+    StatementLineRepository lines;
 
     @BeforeEach
     void cleanTable() {
@@ -48,6 +52,8 @@ class StatementControllerTest {
         assertThat(result).bodyJson().extractingPath("$.fileName").isEqualTo("december.csv");
         assertThat(result).bodyJson().extractingPath("$.fileHash").asString().hasSize(64);
         assertThat(statements.count()).isEqualTo(1);
+        assertThat(result).bodyJson().extractingPath("$.lineCount").isEqualTo(1);
+        assertThat(lines.count()).isEqualTo(1);
     }
 
     @Test
@@ -75,7 +81,7 @@ class StatementControllerTest {
 
     @Test
     void listsStatementsNewestFirst() {
-        upload("november.csv", CSV + "S2,2026-11-30,10.00,OUT,FLW-2,FEE\n");
+        upload("november.csv", CSV + "S2,2026-11-30,10.00,DR,FLW-2,FEE\n");
         upload("december.csv", CSV);
 
         MvcTestResult result = mvc.get().uri("/api/v1/statements").exchange();
@@ -83,6 +89,17 @@ class StatementControllerTest {
         assertThat(result).hasStatusOk();
         assertThat(result).bodyJson().extractingPath("$[*].fileName").asArray()
                 .containsExactly("december.csv", "november.csv");
+    }
+
+    @Test
+    void aFileWithBadLinesIsRejectedWholeWithTheLineNumbers() {
+        MvcTestResult result = upload("broken.csv", CSV + "S2,2026-12-26,abc,CR,FLW-2,TYPO\n");
+
+        assertThat(result).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(result).bodyJson().extractingPath("$.errors[0].line").isEqualTo(3);
+        assertThat(result).bodyJson().extractingPath("$.errors[0].message").isEqualTo("amount is not a number: abc");
+        assertThat(statements.count()).isZero();
+        assertThat(lines.count()).isZero();
     }
 
     private MvcTestResult upload(String fileName, String content) {
