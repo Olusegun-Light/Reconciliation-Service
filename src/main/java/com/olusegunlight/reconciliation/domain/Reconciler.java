@@ -1,6 +1,7 @@
 package com.olusegunlight.reconciliation.domain;
 
 import com.olusegunlight.reconciliation.domain.MatchResult.AmountMismatch;
+import com.olusegunlight.reconciliation.domain.MatchResult.DateMismatch;
 import com.olusegunlight.reconciliation.domain.MatchResult.Matched;
 import com.olusegunlight.reconciliation.domain.MatchResult.OnlyInBank;
 import com.olusegunlight.reconciliation.domain.MatchResult.OnlyInLedger;
@@ -14,6 +15,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 public final class Reconciler {
+
+    static final int DATE_TOLERANCE_DAYS = 2;
 
     public List<MatchResult> reconcile(List<StatementLine> bank, List<LedgerLine> ledger) {
         Map<String, LedgerLine> ledgerByReference = ledger.stream()
@@ -40,8 +43,10 @@ public final class Reconciler {
     }
 
     static MatchResult compare(StatementLine bank, LedgerLine ledger) {
-        return bank.signedAmount().equals(ledger.signedAmount())
-                ? new Matched(bank, ledger)
-                : new AmountMismatch(bank, ledger);
+        if (!bank.signedAmount().equals(ledger.signedAmount())) {
+            return new AmountMismatch(bank, ledger);
+        }
+        DateMismatch dates = new DateMismatch(bank, ledger);
+        return dates.daysApart() > DATE_TOLERANCE_DAYS ? dates : new Matched(bank, ledger);
     }
 }

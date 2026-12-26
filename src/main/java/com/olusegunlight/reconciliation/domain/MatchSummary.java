@@ -1,6 +1,7 @@
 package com.olusegunlight.reconciliation.domain;
 
 import com.olusegunlight.reconciliation.domain.MatchResult.AmountMismatch;
+import com.olusegunlight.reconciliation.domain.MatchResult.DateMismatch;
 import com.olusegunlight.reconciliation.domain.MatchResult.Matched;
 import com.olusegunlight.reconciliation.domain.MatchResult.OnlyInBank;
 import com.olusegunlight.reconciliation.domain.MatchResult.OnlyInLedger;
@@ -21,6 +22,8 @@ public final class MatchSummary {
                     "In the bank only: " + bank.id() + " (" + bank.narration() + ")";
             case OnlyInLedger(LedgerLine ledger) ->
                     "In the ledger only: " + ledger.entryId();
+            case DateMismatch mismatch ->
+                    "Dates differ on " + mismatch.bank().reference() + " by " + mismatch.daysApart() + " days";
         };
     }
 }

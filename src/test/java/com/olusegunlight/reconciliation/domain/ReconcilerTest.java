@@ -5,6 +5,7 @@ import com.olusegunlight.reconciliation.domain.MatchResult.Matched;
 import com.olusegunlight.reconciliation.domain.MatchResult.OnlyInBank;
 import com.olusegunlight.reconciliation.domain.MatchResult.OnlyInLedger;
 import org.junit.jupiter.api.Test;
+import com.olusegunlight.reconciliation.domain.MatchResult.DateMismatch;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -56,6 +57,27 @@ class ReconcilerTest {
 
         assertThat(reconciler.reconcile(List.of(noReference, unknown), List.of(neverArrived)))
                 .containsExactly(new OnlyInBank(noReference), new OnlyInBank(unknown), new OnlyInLedger(neverArrived));
+    }
+
+    @Test
+    void sameAmountButMoreThanTwoDaysApartIsADateBreak() {
+        StatementLine bank = new StatementLine("S1", DAY.plusDays(3),
+                Money.parse("5000.00", "NGN"), Flow.IN, "FLW-1", "");
+        LedgerLine ledger = ledgerLine("E1", "5000.00", Flow.IN, "FLW-1");
+
+        List<MatchResult> results = reconciler.reconcile(List.of(bank), List.of(ledger));
+
+        assertThat(results).containsExactly(new DateMismatch(bank, ledger));
+        assertThat(((DateMismatch) results.getFirst()).daysApart()).isEqualTo(3);
+    }
+
+    @Test
+    void oneDayApartStillMatches() {
+        StatementLine bank = new StatementLine("S1", DAY.plusDays(1),
+                Money.parse("5000.00", "NGN"), Flow.IN, "FLW-1", "");
+        LedgerLine ledger = ledgerLine("E1", "5000.00", Flow.IN, "FLW-1");
+
+        assertThat(reconciler.reconcile(List.of(bank), List.of(ledger))).containsExactly(new Matched(bank, ledger));
     }
 
     private static StatementLine bankLine(String id, String amount, Flow flow, String reference) {
