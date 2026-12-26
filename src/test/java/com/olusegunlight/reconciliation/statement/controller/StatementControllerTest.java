@@ -1,0 +1,81 @@
+package com.olusegunlight.reconciliation.statement.controller;
+
+import com.olusegunlight.reconciliation.TestcontainersConfiguration;
+import com.olusegunlight.reconciliation.statement.repository.StatementRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+
+import java.nio.charset.StandardCharsets;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+class StatementControllerTest {
+
+    private static final String CSV = """
+            id,value_date,amount,direction,reference,narration
+            S1,2026-12-26,5000.00,IN,FLW-1,TRF FROM ADA OBI
+            """;
+
+    @Autowired
+    MockMvcTester mvc;
+
+    @Autowired
+    StatementRepository statements;
+
+    @BeforeEach
+    void cleanTable() {
+        statements.deleteAll();
+    }
+
+    @Test
+    void uploadingAFileCreatesAStatement() {
+        MvcTestResult result = upload("december.csv", CSV);
+
+        assertThat(result).hasStatus(HttpStatus.CREATED);
+        assertThat(result).hasHeader("Location", "http://localhost/api/v1/statements/"
+                + statements.findAll().getFirst().getId());
+        assertThat(result).bodyJson().extractingPath("$.fileName").isEqualTo("december.csv");
+        assertThat(result).bodyJson().extractingPath("$.fileHash").asString().hasSize(64);
+        assertThat(statements.count()).isEqualTo(1);
+    }
+
+    @Test
+    void uploadingTheSameBytesAgainIsRejectedEvenUnderAnotherName() {
+        upload("december.csv", CSV);
+
+        MvcTestResult again = upload("december-copy.csv", CSV);
+
+        assertThat(again).hasStatus(HttpStatus.CONFLICT);
+        assertThat(again).bodyJson().extractingPath("$.existingStatementId")
+                .isEqualTo(statements.findAll().getFirst().getId().toString());
+        assertThat(statements.count()).isEqualTo(1);
+    }
+
+    @Test
+    void anEmptyFileIsABadRequest() {
+        assertThat(upload("empty.csv", "")).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void anUnknownIdIsNotFound() {
+        assertThat(mvc.get().uri("/api/v1/statements/{id}", "00000000-0000-0000-0000-000000000000").exchange())
+                .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    private MvcTestResult upload(String fileName, String content) {
+        MockMultipartFile file = new MockMultipartFile("file", fileName, "text/csv",
+                content.getBytes(StandardCharsets.UTF_8));
+        return mvc.post().uri("/api/v1/statements").multipart().file(file).exchange();
+    }
+}

@@ -26,9 +26,13 @@ dependencies {
 	implementation(libs.spring.boot.starter.webmvc)
 	implementation(libs.spring.boot.starter.validation)
 	implementation(libs.springdoc.webmvc.ui)
+	implementation(libs.bundles.persistence)
+	runtimeOnly(libs.postgresql)
 
 	testImplementation(libs.spring.boot.test.webmvc)
 	testImplementation(libs.spring.boot.test.validation)
+	testImplementation(libs.bundles.persistence.test)
+	testImplementation(libs.bundles.testcontainers.postgres)
 	testRuntimeOnly(libs.junit.platform.launcher)
 }
 

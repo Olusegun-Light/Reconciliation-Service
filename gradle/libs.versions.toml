@@ -11,6 +11,22 @@ spring-boot-test-validation = { module = "org.springframework.boot:spring-boot-s
 springdoc-webmvc-ui = { module = "org.springdoc:springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 
+spring-boot-starter-data-jpa = { module = "org.springframework.boot:spring-boot-starter-data-jpa" }
+spring-boot-starter-flyway = { module = "org.springframework.boot:spring-boot-starter-flyway" }
+flyway-database-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }
+postgresql = { module = "org.postgresql:postgresql" }
+
+spring-boot-test-data-jpa = { module = "org.springframework.boot:spring-boot-starter-data-jpa-test" }
+spring-boot-test-flyway = { module = "org.springframework.boot:spring-boot-starter-flyway-test" }
+spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-testcontainers" }
+testcontainers-junit-jupiter = { module = "org.testcontainers:testcontainers-junit-jupiter" }
+testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql" }
+
+[bundles]
+persistence = ["spring-boot-starter-data-jpa", "spring-boot-starter-flyway", "flyway-database-postgresql"]
+persistence-test = ["spring-boot-test-data-jpa", "spring-boot-test-flyway"]
+testcontainers-postgres = ["spring-boot-testcontainers", "testcontainers-junit-jupiter", "testcontainers-postgresql"]
+
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
 spring-dependency-management = { id = "io.spring.dependency-management", version.ref = "spring-dependency-management" }

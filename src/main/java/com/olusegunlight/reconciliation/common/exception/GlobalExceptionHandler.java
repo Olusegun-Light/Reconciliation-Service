@@ -1,0 +1,35 @@
+package com.olusegunlight.reconciliation.common.exception;
+
+import com.olusegunlight.reconciliation.statement.service.DuplicateStatementException;
+import com.olusegunlight.reconciliation.statement.service.StatementNotFoundException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+@RestControllerAdvice
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+
+    @ExceptionHandler(DuplicateStatementException.class)
+    ProblemDetail handleDuplicate(DuplicateStatementException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setTitle("Statement already imported");
+        problem.setProperty("existingStatementId", ex.getExistingStatementId());
+        return problem;
+    }
+
+    @ExceptionHandler(StatementNotFoundException.class)
+    ProblemDetail handleNotFound(StatementNotFoundException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+        problem.setTitle("Statement not found");
+        return problem;
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    ProblemDetail handleBadInput(IllegalArgumentException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+        problem.setTitle("Invalid request");
+        return problem;
+    }
+}
