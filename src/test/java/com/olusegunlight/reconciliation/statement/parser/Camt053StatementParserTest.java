@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
@@ -83,6 +84,41 @@ class Camt053StatementParserTest {
         assertThat(csv.supports(xml)).isFalse();
         assertThat(parser.supports(csvFile)).isFalse();
         assertThat(csv.supports(csvFile)).isTrue();
+    }
+
+    @Test
+    void fallsBackToTheBookingDateWhenThereIsNoValueDate() {
+        String entry = """
+                <Ntry>
+                  <NtryRef>E1</NtryRef>
+                  <Amt Ccy="NGN">10.00</Amt>
+                  <CdtDbtInd>CRDT</CdtDbtInd>
+                  <Sts><Cd>BOOK</Cd></Sts>
+                  <BookgDt><Dt>2026-12-24</Dt></BookgDt>
+                </Ntry>
+                """;
+
+        List<ParsedLine> lines = parser.parse(document(entry));
+
+        assertThat(lines.getFirst().line().valueDate()).isEqualTo(LocalDate.of(2026, 12, 24));
+    }
+
+    @Test
+    void usesAdditionalEntryInformationWhenThereIsNoRemittanceText() {
+        String entry = """
+                <Ntry>
+                  <NtryRef>E1</NtryRef>
+                  <Amt Ccy="NGN">10.00</Amt>
+                  <CdtDbtInd>DBIT</CdtDbtInd>
+                  <Sts><Cd>BOOK</Cd></Sts>
+                  <ValDt><Dt>2026-12-26</Dt></ValDt>
+                  <AddtlNtryInf>SMS ALERT FEE</AddtlNtryInf>
+                </Ntry>
+                """;
+
+        List<ParsedLine> lines = parser.parse(document(entry));
+
+        assertThat(lines.getFirst().line().narration()).isEqualTo("SMS ALERT FEE");
     }
 
     private static byte[] sample() throws IOException {

@@ -80,7 +80,7 @@ public class Camt053StatementParser implements StatementParser {
         }
         Money amount = parseAmount(entry.amount().value(), entry.amount().currency());
         Flow flow = parseCreditDebit(entry.creditDebit());
-        LocalDate valueDate = parseDate(entry.valueDate() == null ? null : entry.valueDate().date());
+        LocalDate valueDate = parseDate(dateOf(entry));
 
         TransactionDetails details = firstTransaction(entry);
         String reference = details == null || details.references() == null ? null : details.references().endToEndId();
@@ -88,9 +88,20 @@ public class Camt053StatementParser implements StatementParser {
             reference = null;
         }
         String narration = details == null || details.remittance() == null ? null : details.remittance().unstructured();
+        if (narration == null || narration.isBlank()) {
+            narration = entry.additionalInformation();
+        }
 
         return new StatementLine(id, valueDate, amount, flow, reference, narration);
     }
+
+    private static String dateOf(Entry entry) {
+        if (entry.valueDate() != null && entry.valueDate().date() != null) {
+            return entry.valueDate().date();
+        }
+        return entry.bookingDate() == null ? null : entry.bookingDate().date();
+    }
+
 
     private static TransactionDetails firstTransaction(Entry entry) {
         if (entry.details() == null || entry.details().transactions() == null
@@ -133,7 +144,7 @@ public class Camt053StatementParser implements StatementParser {
     }
 
     private static LocalDate parseDate(String raw) {
-        String value = required(raw, "ValDt/Dt");
+        String value = required(raw, "ValDt/Dt or BookgDt/Dt");
         try {
             return LocalDate.parse(value);
         } catch (DateTimeParseException e) {

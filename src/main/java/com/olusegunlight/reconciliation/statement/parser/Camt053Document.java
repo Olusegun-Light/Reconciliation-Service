@@ -20,8 +20,10 @@ record Camt053Document(@JsonProperty("BkToCstmrStmt") BankToCustomerStatement ba
                  @JsonProperty("Amt") Amount amount,
                  @JsonProperty("CdtDbtInd") String creditDebit,
                  @JsonProperty("Sts") Status status,
+                 @JsonProperty("BookgDt") DateElement bookingDate,
                  @JsonProperty("ValDt") DateElement valueDate,
-                 @JsonProperty("NtryDtls") EntryDetails details) {
+                 @JsonProperty("NtryDtls") EntryDetails details,
+                 @JsonProperty("AddtlNtryInf") String additionalInformation) {
     }
 
     static final class Amount {
