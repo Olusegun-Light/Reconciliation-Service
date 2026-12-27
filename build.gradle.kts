@@ -29,12 +29,16 @@ dependencies {
 	implementation(libs.bundles.persistence)
 	implementation(libs.jackson.dataformat.csv)
 	implementation(libs.jackson.dataformat.xml)
+	implementation(libs.spring.boot.starter.kafka)
 	runtimeOnly(libs.postgresql)
 
 	testImplementation(libs.spring.boot.test.webmvc)
 	testImplementation(libs.spring.boot.test.validation)
 	testImplementation(libs.bundles.persistence.test)
 	testImplementation(libs.bundles.testcontainers.postgres)
+	testImplementation(libs.spring.boot.test.kafka)
+	testImplementation(libs.testcontainers.kafka)
+	testImplementation(libs.awaitility)
 	testRuntimeOnly(libs.junit.platform.launcher)
 }
 

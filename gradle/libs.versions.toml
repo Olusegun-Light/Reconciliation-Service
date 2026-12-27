@@ -17,12 +17,16 @@ flyway-database-postgresql = { module = "org.flywaydb:flyway-database-postgresql
 postgresql = { module = "org.postgresql:postgresql" }
 jackson-dataformat-csv = { module = "tools.jackson.dataformat:jackson-dataformat-csv" }
 jackson-dataformat-xml = { module = "tools.jackson.dataformat:jackson-dataformat-xml" }
+spring-boot-starter-kafka = { module = "org.springframework.boot:spring-boot-starter-kafka" }
 
 spring-boot-test-data-jpa = { module = "org.springframework.boot:spring-boot-starter-data-jpa-test" }
 spring-boot-test-flyway = { module = "org.springframework.boot:spring-boot-starter-flyway-test" }
 spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-testcontainers" }
 testcontainers-junit-jupiter = { module = "org.testcontainers:testcontainers-junit-jupiter" }
 testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql" }
+spring-boot-test-kafka = { module = "org.springframework.boot:spring-boot-starter-kafka-test" }
+testcontainers-kafka = { module = "org.testcontainers:testcontainers-kafka" }
+awaitility = { module = "org.awaitility:awaitility" }
 
 [bundles]
 persistence = ["spring-boot-starter-data-jpa", "spring-boot-starter-flyway", "flyway-database-postgresql"]

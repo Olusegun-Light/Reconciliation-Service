@@ -5,19 +5,30 @@ spring:
     url: jdbc:postgresql://127.0.0.1:5436/recon
     username: recon
     password: recon
-    jpa:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
       hibernate:
-        ddl-auto: validate
-      open-in-view: false
-      properties:
-        hibernate:
-          jdbc:
-            batch_size: 50
-          order_inserts: true
-    servlet:
-      multipart:
-        max-file-size: 10MB
-        max-request-size: 10MB
+        jdbc:
+          batch_size: 50
+        order_inserts: true
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: reconciliation-service
+      auto-offset-reset: earliest
+
+recon:
+  ledger:
+    topic: ledger.entry-posted
+    settlement-account: asset:bank-settlement
+    zone: Africa/Lagos
 
 server:
   port: 8082
