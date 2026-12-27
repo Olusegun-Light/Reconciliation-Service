@@ -1,52 +1,61 @@
 package com.olusegunlight.reconciliation.domain;
 
-import com.olusegunlight.reconciliation.domain.MatchResult.AmountMismatch;
-import com.olusegunlight.reconciliation.domain.MatchResult.DateMismatch;
-import com.olusegunlight.reconciliation.domain.MatchResult.Matched;
 import com.olusegunlight.reconciliation.domain.MatchResult.OnlyInBank;
 import com.olusegunlight.reconciliation.domain.MatchResult.OnlyInLedger;
 
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 public final class Reconciler {
 
-    static final int DATE_TOLERANCE_DAYS = 2;
+    private static final Comparator<StatementLine> BANK_ORDER =
+            Comparator.comparing(StatementLine::valueDate).thenComparing(StatementLine::id);
+    private static final Comparator<LedgerLine> LEDGER_ORDER =
+            Comparator.comparing(LedgerLine::postedOn).thenComparing(LedgerLine::entryId);
+
+    private final List<MatchRule> rules;
+
+    public Reconciler() {
+        this(List.of(new ExactReferenceRule(), new BatchReferenceRule(), new AmountAndDateRule()));
+    }
+
+    public Reconciler(List<MatchRule> rules) {
+        this.rules = List.copyOf(rules);
+    }
 
     public List<MatchResult> reconcile(List<StatementLine> bank, List<LedgerLine> ledger) {
-        Map<String, LedgerLine> ledgerByReference = ledger.stream()
-                .collect(Collectors.toMap(LedgerLine::reference, Function.identity()));
+        List<StatementLine> openBank = new ArrayList<>(bank);
+        List<LedgerLine> openLedger = new ArrayList<>(ledger);
+        openBank.sort(BANK_ORDER);
+        openLedger.sort(LEDGER_ORDER);
 
         List<MatchResult> results = new ArrayList<>();
-        Set<String> usedReferences = new HashSet<>();
-
-        for (StatementLine line : bank) {
-            LedgerLine candidate = ledgerByReference.get(line.reference());
-            if (candidate == null || !usedReferences.add(candidate.reference())) {
-                results.add(new OnlyInBank(line));
-            } else {
-                results.add(compare(line, candidate));
+        for (MatchRule rule : rules) {
+            for (MatchResult result : rule.match(List.copyOf(openBank), List.copyOf(openLedger))) {
+                claim(rule, result, openBank, openLedger);
+                results.add(result);
             }
         }
 
-        ledger.stream()
-                .filter(line -> !usedReferences.contains(line.reference()))
-                .map(OnlyInLedger::new)
-                .forEach(results::add);
-
+        openBank.forEach(line -> results.add(new OnlyInBank(line)));
+        openLedger.forEach(line -> results.add(new OnlyInLedger(line)));
         return List.copyOf(results);
     }
 
-    static MatchResult compare(StatementLine bank, LedgerLine ledger) {
-        if (!bank.signedAmount().equals(ledger.signedAmount())) {
-            return new AmountMismatch(bank, ledger);
+    private static void claim(MatchRule rule, MatchResult result,
+                              List<StatementLine> openBank, List<LedgerLine> openLedger) {
+        for (StatementLine line : result.bankLines()) {
+            if (!openBank.remove(line)) {
+                throw new IllegalStateException(rule.getClass().getSimpleName() + " claimed bank line "
+                        + line.id() + " that was not open");
+            }
         }
-        DateMismatch dates = new DateMismatch(bank, ledger);
-        return dates.daysApart() > DATE_TOLERANCE_DAYS ? dates : new Matched(bank, ledger);
+        for (LedgerLine line : result.ledgerLines()) {
+            if (!openLedger.remove(line)) {
+                throw new IllegalStateException(rule.getClass().getSimpleName() + " claimed ledger line "
+                        + line.entryId() + " that was not open");
+            }
+        }
     }
 }
