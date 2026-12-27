@@ -4,13 +4,23 @@ import com.olusegunlight.reconciliation.KafkaTestcontainersConfiguration;
 import com.olusegunlight.reconciliation.TestcontainersConfiguration;
 import com.olusegunlight.reconciliation.domain.Flow;
 import com.olusegunlight.reconciliation.ledger.repository.LedgerLineRepository;
+import org.apache.kafka.clients.consumer.Consumer;
+import org.apache.kafka.clients.consumer.ConsumerConfig;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.common.serialization.StringDeserializer;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.test.utils.KafkaTestUtils;
+import org.testcontainers.kafka.KafkaContainer;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -26,6 +36,32 @@ class LedgerEntryListenerTest {
 
     @Autowired
     LedgerLineRepository lines;
+
+    @Autowired
+    KafkaContainer kafkaContainer;
+
+    @Test
+    void aBrokenMessageEndsUpOnTheDeadLetterTopic() {
+        Map<String, Object> props = Map.of(
+                ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaContainer.getBootstrapServers(),
+                ConsumerConfig.GROUP_ID_CONFIG, "dlt-test",
+                ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
+        try (Consumer<String, String> dlt = new DefaultKafkaConsumerFactory<>(props, new StringDeserializer(),
+                new StringDeserializer()).createConsumer()) {
+            dlt.subscribe(List.of(TOPIC + "-dlt"));
+
+            kafka.send(TOPIC, "L-4", "not json at all");
+
+            List<ConsumerRecord<String, String>> deadLetters = new ArrayList<>();
+            await().atMost(Duration.ofSeconds(20)).until(() -> {
+                KafkaTestUtils.getRecords(dlt, Duration.ofSeconds(1)).forEach(deadLetters::add);
+                return deadLetters.stream().anyMatch(record -> "L-4".equals(record.key()));
+            });
+            assertThat(deadLetters).filteredOn(record -> "L-4".equals(record.key()))
+                    .singleElement()
+                    .satisfies(record -> assertThat(record.value()).isEqualTo("not json at all"));
+        }
+    }
 
     @Test
     void aDepositEventBecomesALedgerLine() {
