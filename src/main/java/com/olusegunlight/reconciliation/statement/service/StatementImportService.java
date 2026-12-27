@@ -2,7 +2,7 @@ package com.olusegunlight.reconciliation.statement.service;
 
 import com.olusegunlight.reconciliation.statement.entity.Statement;
 import com.olusegunlight.reconciliation.statement.entity.StatementLineEntity;
-import com.olusegunlight.reconciliation.statement.parser.CsvStatementParser;
+import com.olusegunlight.reconciliation.statement.parser.StatementParser;
 import com.olusegunlight.reconciliation.statement.parser.ParsedLine;
 import com.olusegunlight.reconciliation.statement.repository.StatementLineRepository;
 import com.olusegunlight.reconciliation.statement.repository.StatementRepository;
@@ -18,12 +18,13 @@ public class StatementImportService {
 
     private final StatementRepository statements;
     private final StatementLineRepository statementLines;
-    private final CsvStatementParser parser;
+    private final List<StatementParser> parsers;
 
-    public StatementImportService(StatementRepository statements, CsvStatementParser parser, StatementLineRepository statement) {
+    public StatementImportService(StatementRepository statements, List<StatementParser> parsers,
+                                  StatementLineRepository statement) {
         this.statements = statements;
         this.statementLines = statement;
-        this.parser = parser;
+        this.parsers = List.copyOf(parsers);
     }
 
     public Statement importFile(String fileName, byte[] content) {
@@ -36,7 +37,7 @@ public class StatementImportService {
             throw new DuplicateStatementException(existing.getId());
         });
 
-        List<ParsedLine> lines = parser.parse(content);
+        List<ParsedLine> lines = parserFor(content).parse(content);
         Statement statement = new Statement(fileName, hash, content.length, Instant.now());
         lines.forEach(parsed -> statement.addLine(parsed.lineNumber(), parsed.line()));
 
@@ -46,6 +47,13 @@ public class StatementImportService {
             Statement winner = statements.findByFileHash(hash).orElseThrow(() -> raceLost);
             throw new DuplicateStatementException(winner.getId());
         }
+    }
+
+    private StatementParser parserFor(byte[] content) {
+        return parsers.stream()
+                .filter(parser -> parser.supports(content))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Unsupported statement file format"));
     }
 
     public List<Statement> list() {

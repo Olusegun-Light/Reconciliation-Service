@@ -14,6 +14,8 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -119,6 +121,20 @@ class StatementControllerTest {
     void linesOfAnUnknownStatementAreNotFound() {
         assertThat(mvc.get().uri("/api/v1/statements/{id}/lines", "00000000-0000-0000-0000-000000000000").exchange())
                 .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void aCamt053FileIsImportedThroughTheSameEndpoint() throws IOException {
+        byte[] xml;
+        try (InputStream in = getClass().getResourceAsStream("/statements/camt053-december.xml")) {
+            xml = in.readAllBytes();
+        }
+        MockMultipartFile file = new MockMultipartFile("file", "december.xml", "application/xml", xml);
+
+        MvcTestResult result = mvc.post().uri("/api/v1/statements").multipart().file(file).exchange();
+
+        assertThat(result).hasStatus(HttpStatus.CREATED);
+        assertThat(result).bodyJson().extractingPath("$.lineCount").isEqualTo(2);
     }
 
     private MvcTestResult upload(String fileName, String content) {

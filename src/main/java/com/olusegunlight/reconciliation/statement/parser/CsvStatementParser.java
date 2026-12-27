@@ -19,7 +19,7 @@ import java.util.Locale;
 import java.util.Map;
 
 @Component
-public class CsvStatementParser {
+public class CsvStatementParser implements StatementParser {
 
     static final List<String> COLUMNS = List.of("id", "value_date", "amount", "direction", "reference", "narration");
 
@@ -27,6 +27,12 @@ public class CsvStatementParser {
 
     private final CsvMapper mapper = CsvMapper.builder().enable(CsvReadFeature.WRAP_AS_ARRAY).build();
 
+    @Override
+    public boolean supports(byte[] content) {
+        return !StatementParser.looksLikeXml(content);
+    }
+
+    @Override
     public List<ParsedLine> parse(byte[] content) {
         List<ParsedLine> lines = new ArrayList<>();
         List<LineError> errors = new ArrayList<>();
