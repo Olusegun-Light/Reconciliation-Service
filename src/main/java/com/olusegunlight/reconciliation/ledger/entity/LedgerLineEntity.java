@@ -44,6 +44,8 @@ public class LedgerLineEntity {
     @Column(nullable = false)
     private Instant receivedAt;
 
+    private UUID claimedByRunId;
+
     protected LedgerLineEntity() {
     }
 
@@ -55,6 +57,10 @@ public class LedgerLineEntity {
         this.flow = movement.flow();
         this.reference = movement.reference();
         this.receivedAt = receivedAt;
+    }
+
+    public void claimFor(UUID runId) {
+        this.claimedByRunId = runId;
     }
 
     public UUID getId() {
@@ -87,5 +93,9 @@ public class LedgerLineEntity {
 
     public Instant getReceivedAt() {
         return receivedAt;
+    }
+
+    public UUID getClaimedByRunId() {
+        return claimedByRunId;
     }
 }

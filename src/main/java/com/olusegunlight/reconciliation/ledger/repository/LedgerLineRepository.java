@@ -15,4 +15,6 @@ public interface LedgerLineRepository extends JpaRepository<LedgerLineEntity, UU
     Optional<LedgerLineEntity> findByEntryId(String entryId);
 
     List<LedgerLineEntity> findByPostedOnBetweenOrderByPostedOnAscEntryIdAsc(LocalDate from, LocalDate to);
+
+    List<LedgerLineEntity> findByClaimedByRunIdIsNullAndPostedOnBetween(LocalDate from, LocalDate to);
 }

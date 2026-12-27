@@ -1,5 +1,7 @@
 package com.olusegunlight.reconciliation.common.exception;
 
+import com.olusegunlight.reconciliation.run.service.RunAlreadyExistsException;
+import com.olusegunlight.reconciliation.run.service.RunNotFoundException;
 import com.olusegunlight.reconciliation.statement.parser.InvalidStatementFileException;
 import com.olusegunlight.reconciliation.statement.service.DuplicateStatementException;
 import com.olusegunlight.reconciliation.statement.service.StatementNotFoundException;
@@ -39,6 +41,20 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
         problem.setTitle("Invalid statement file");
         problem.setProperty("errors", ex.getErrors());
+        return problem;
+    }
+
+    @ExceptionHandler(RunAlreadyExistsException.class)
+    ProblemDetail handleRunAlreadyExists(RunAlreadyExistsException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setTitle("Statement already reconciled");
+        return problem;
+    }
+
+    @ExceptionHandler(RunNotFoundException.class)
+    ProblemDetail handleRunNotFound(RunNotFoundException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+        problem.setTitle("Run not found");
         return problem;
     }
 }
