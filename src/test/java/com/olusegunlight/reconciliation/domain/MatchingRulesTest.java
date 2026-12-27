@@ -95,6 +95,16 @@ class MatchingRulesTest {
                 .hasMessageContaining("S1");
     }
 
+    @Test
+    void aBatchSpreadOverTooManyDaysIsNotMatched() {
+        StatementLine batch = bankLine("S1", DAY, "2000.00", Flow.OUT, "BATCH-12");
+        LedgerLine onTime = ledgerLine("E1", DAY, "1000.00", Flow.OUT, "BATCH-12");
+        LedgerLine late = ledgerLine("E2", DAY.plusDays(5), "1000.00", Flow.OUT, "BATCH-12");
+
+        assertThat(reconciler.reconcile(List.of(batch), List.of(onTime, late)))
+                .containsExactly(new OnlyInBank(batch), new OnlyInLedger(onTime), new OnlyInLedger(late));
+    }
+
     private static StatementLine bankLine(String id, LocalDate date, String amount, Flow flow, String reference) {
         return new StatementLine(id, date, Money.parse(amount, "NGN"), flow, reference, "transfer");
     }
