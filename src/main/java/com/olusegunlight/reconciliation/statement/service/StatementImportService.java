@@ -21,9 +21,9 @@ public class StatementImportService {
     private final List<StatementParser> parsers;
 
     public StatementImportService(StatementRepository statements, List<StatementParser> parsers,
-                                  StatementLineRepository statement) {
+                                  StatementLineRepository statementLines) {
         this.statements = statements;
-        this.statementLines = statement;
+        this.statementLines = statementLines;
         this.parsers = List.copyOf(parsers);
     }
 
