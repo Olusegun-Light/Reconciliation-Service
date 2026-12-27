@@ -14,6 +14,7 @@ import com.olusegunlight.reconciliation.domain.StatementLine;
 import com.olusegunlight.reconciliation.ledger.entity.LedgerLineEntity;
 import com.olusegunlight.reconciliation.ledger.repository.LedgerLineRepository;
 import com.olusegunlight.reconciliation.run.entity.Break;
+import com.olusegunlight.reconciliation.run.entity.BreakKind;
 import com.olusegunlight.reconciliation.run.entity.ReconciliationRun;
 import com.olusegunlight.reconciliation.run.repository.BreakRepository;
 import com.olusegunlight.reconciliation.run.repository.ReconciliationRunRepository;
@@ -28,6 +29,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -117,10 +119,19 @@ public class ReconciliationRunService {
     }
 
     @Transactional(readOnly = true)
-    public List<Break> breaksOf(UUID runId) {
+    public List<Break> breaksOf(UUID runId, BreakKind kind) {
         if (!runs.existsById(runId)) {
             throw new RunNotFoundException(runId);
         }
-        return breaks.findByRunIdOrderByKindAscOpenedAtAsc(runId);
+        return kind == null
+                ? breaks.findByRunIdOrderByKindAscOpenedAtAsc(runId)
+                : breaks.findByRunIdAndKindOrderByOpenedAtAsc(runId, kind);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<BreakKind, Long> breakdownOf(UUID runId) {
+        return breaksOf(runId, null).stream()
+                .collect(Collectors.groupingBy(Break::getKind, () -> new EnumMap<>(BreakKind.class),
+                        Collectors.counting()));
     }
 }

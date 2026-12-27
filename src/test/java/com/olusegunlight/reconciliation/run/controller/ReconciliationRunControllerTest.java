@@ -104,6 +104,29 @@ class ReconciliationRunControllerTest {
         assertThat(reconcile("00000000-0000-0000-0000-000000000000")).hasStatus(HttpStatus.NOT_FOUND);
     }
 
+    @Test
+    void breaksCanBeFilteredByKindAndTheRunShowsABreakdown() {
+        ledger("R4", DAY, 90_000, Flow.IN, "FLW-R4");
+        String runId = idOf(reconcile(upload("filter.csv", HEADER
+                + "S1,2027-03-10,10.00,CR,FLW-X1,ONE\n"
+                + "S2,2027-03-10,20.00,CR,FLW-X2,TWO\n")));
+
+        MvcTestResult onlyBank = mvc.get().uri("/api/v1/runs/{id}/breaks?kind=ONLY_IN_BANK", runId).exchange();
+        MvcTestResult summary = mvc.get().uri("/api/v1/runs/{id}", runId).exchange();
+
+        assertThat(onlyBank).bodyJson().extractingPath("$.length()").isEqualTo(2);
+        assertThat(summary).bodyJson().extractingPath("$.breakdown.ONLY_IN_BANK").isEqualTo(2);
+        assertThat(summary).bodyJson().extractingPath("$.breakdown.ONLY_IN_LEDGER").isEqualTo(1);
+    }
+
+    @Test
+    void anUnknownKindIsABadRequest() {
+        String runId = idOf(reconcile(upload("kind.csv", HEADER + "S1,2027-03-10,10.00,CR,FLW-K,K\n")));
+
+        assertThat(mvc.get().uri("/api/v1/runs/{id}/breaks?kind=NOPE", runId).exchange())
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
     private void ledger(String entryId, LocalDate postedOn, long amountMinor, Flow flow, String reference) {
         recorder.record(new SettlementMovement(entryId, postedOn, amountMinor, "NGN", flow, reference));
     }
