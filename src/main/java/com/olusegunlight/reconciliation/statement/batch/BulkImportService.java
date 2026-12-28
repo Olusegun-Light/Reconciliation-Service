@@ -1,8 +1,11 @@
 package com.olusegunlight.reconciliation.statement.batch;
 
+import com.olusegunlight.reconciliation.statement.dto.ImportProgressResponse;
 import com.olusegunlight.reconciliation.statement.entity.Statement;
+import com.olusegunlight.reconciliation.statement.repository.StatementLineRepository;
 import com.olusegunlight.reconciliation.statement.repository.StatementRepository;
 import com.olusegunlight.reconciliation.statement.service.DuplicateStatementException;
+import com.olusegunlight.reconciliation.statement.service.StatementNotFoundException;
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.parameters.JobParameters;
 import org.springframework.batch.core.job.parameters.JobParametersBuilder;
@@ -29,21 +32,31 @@ import java.util.UUID;
 public class BulkImportService {
 
     private final StatementRepository statements;
+    private final StatementLineRepository lines;
     private final JobOperator jobOperator;
     private final Job statementImportJob;
     private final TaskExecutor taskExecutor;
     private final ImportProperties properties;
     private final Clock clock;
 
-    public BulkImportService(StatementRepository statements, JobOperator jobOperator, Job statementImportJob,
+    public BulkImportService(StatementRepository statements, StatementLineRepository lines,
+                             JobOperator jobOperator, Job statementImportJob,
                              @Qualifier("applicationTaskExecutor") TaskExecutor taskExecutor,
                              ImportProperties properties, Clock clock) {
         this.statements = statements;
+        this.lines = lines;
         this.jobOperator = jobOperator;
         this.statementImportJob = statementImportJob;
         this.taskExecutor = taskExecutor;
         this.properties = properties;
         this.clock = clock;
+    }
+
+    public ImportProgressResponse progress(UUID statementId) {
+        Statement statement = statements.findById(statementId)
+                .orElseThrow(() -> new StatementNotFoundException(statementId));
+        return new ImportProgressResponse(statement.getStatus(), lines.countByStatementId(statementId),
+                statement.getFailureReason());
     }
 
     public Statement accept(String fileName, InputStream content) {

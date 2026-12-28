@@ -15,7 +15,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.beans.factory.annotation.Value;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -46,6 +49,28 @@ class BulkImportTest {
 
     @Autowired
     MockMvcTester mvc;
+
+    @Value("${recon.imports.inbox}")
+    Path inbox;
+
+    @Test
+    void theInboxFileIsRemovedOnceTheImportIsDecided() {
+        Statement done = finished(importFile(fileWithLines(3, -1)));
+        Statement rejected = finished(importFile(fileWithLines(3, 2)));
+
+        assertThat(Files.exists(inbox.resolve(done.getId() + ".csv"))).isFalse();
+        assertThat(Files.exists(inbox.resolve(rejected.getId() + ".csv"))).isFalse();
+    }
+
+    @Test
+    void progressShowsTheStatusAndHowManyLinesAreIn() {
+        Statement done = finished(importFile(fileWithLines(7, -1)));
+
+        assertThat(mvc.get().uri("/api/v1/statements/{id}/progress", done.getId()).exchange())
+                .bodyJson().extractingPath("$.linesSoFar").isEqualTo(7);
+        assertThat(mvc.get().uri("/api/v1/statements/{id}/progress", UUID.randomUUID()).exchange())
+                .hasStatus(HttpStatus.NOT_FOUND);
+    }
 
     @Test
     void aLargeFileIsImportedInChunks() {

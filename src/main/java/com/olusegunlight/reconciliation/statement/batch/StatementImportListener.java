@@ -7,6 +7,10 @@ import org.springframework.batch.infrastructure.item.file.FlatFileParseException
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Component;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.UUID;
 
 @Component
@@ -22,16 +26,27 @@ public class StatementImportListener implements JobExecutionListener {
     public void afterJob(JobExecution execution) {
         String id = execution.getJobParameters().getString(StatementImportJobConfig.STATEMENT_ID);
         UUID statementId = UUID.fromString(id);
+        Path file = Path.of(execution.getJobParameters().getString(StatementImportJobConfig.FILE));
         if (execution.getStatus() == BatchStatus.COMPLETED) {
             outcome.completed(statementId);
+            deleteQuietly(file);
             return;
         }
         Throwable cause = execution.getAllFailureExceptions().stream().findFirst().orElse(null);
         String badData = badDataMessage(cause);
         if (badData != null) {
             outcome.rejected(statementId, badData);
+            deleteQuietly(file);
         } else {
             outcome.failed(statementId, cause == null ? "Unknown failure" : cause.getMessage());
+        }
+    }
+
+    private static void deleteQuietly(Path file) {
+        try {
+            Files.deleteIfExists(file);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 
