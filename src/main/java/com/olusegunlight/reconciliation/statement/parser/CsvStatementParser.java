@@ -21,7 +21,8 @@ import java.util.Map;
 @Component
 public class CsvStatementParser implements StatementParser {
 
-    static final List<String> COLUMNS = List.of("id", "value_date", "amount", "direction", "reference", "narration");
+    public static final List<String> COLUMNS = List.of("id", "value_date", "amount", "direction", "reference",
+            "narration");
 
     private static final String CURRENCY = "NGN";
 
@@ -86,7 +87,7 @@ public class CsvStatementParser implements StatementParser {
         }
     }
 
-    private static StatementLine toStatementLine(String[] row) {
+    public static StatementLine toStatementLine(String[] row) {
         if (row.length != COLUMNS.size()) {
             throw new IllegalArgumentException("Expected " + COLUMNS.size() + " values but found " + row.length);
         }

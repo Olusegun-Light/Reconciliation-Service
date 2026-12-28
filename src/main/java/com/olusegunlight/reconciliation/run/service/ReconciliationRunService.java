@@ -18,7 +18,9 @@ import com.olusegunlight.reconciliation.run.entity.BreakKind;
 import com.olusegunlight.reconciliation.run.entity.ReconciliationRun;
 import com.olusegunlight.reconciliation.run.repository.BreakRepository;
 import com.olusegunlight.reconciliation.run.repository.ReconciliationRunRepository;
+import com.olusegunlight.reconciliation.statement.entity.Statement;
 import com.olusegunlight.reconciliation.statement.entity.StatementLineEntity;
+import com.olusegunlight.reconciliation.statement.entity.StatementStatus;
 import com.olusegunlight.reconciliation.statement.repository.StatementLineRepository;
 import com.olusegunlight.reconciliation.statement.repository.StatementRepository;
 import com.olusegunlight.reconciliation.statement.service.StatementNotFoundException;
@@ -61,8 +63,10 @@ public class ReconciliationRunService {
 
     @Transactional
     public ReconciliationRun reconcile(UUID statementId) {
-        if (!statements.existsById(statementId)) {
-            throw new StatementNotFoundException(statementId);
+        Statement statement = statements.findById(statementId)
+                .orElseThrow(() -> new StatementNotFoundException(statementId));
+        if (statement.getStatus() != StatementStatus.COMPLETED) {
+            throw new StatementNotReadyException(statementId, statement.getStatus());
         }
         if (runs.existsByStatementId(statementId)) {
             throw new RunAlreadyExistsException(statementId);

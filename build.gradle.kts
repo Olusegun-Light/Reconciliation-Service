@@ -30,6 +30,7 @@ dependencies {
 	implementation(libs.jackson.dataformat.csv)
 	implementation(libs.jackson.dataformat.xml)
 	implementation(libs.spring.boot.starter.kafka)
+	implementation(libs.spring.boot.starter.batch.jdbc)
 	runtimeOnly(libs.postgresql)
 
 	testImplementation(libs.spring.boot.test.webmvc)
@@ -39,6 +40,7 @@ dependencies {
 	testImplementation(libs.spring.boot.test.kafka)
 	testImplementation(libs.testcontainers.kafka)
 	testImplementation(libs.awaitility)
+	testImplementation(libs.spring.boot.test.batch)
 	testRuntimeOnly(libs.junit.platform.launcher)
 }
 

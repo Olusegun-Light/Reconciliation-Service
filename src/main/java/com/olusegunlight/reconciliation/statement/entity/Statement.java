@@ -4,6 +4,8 @@ import com.olusegunlight.reconciliation.domain.StatementLine;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -38,6 +40,12 @@ public class Statement {
     @Column(nullable = false)
     private int lineCount;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private StatementStatus status;
+
+    private String failureReason;
+
     @OneToMany(mappedBy = "statement", cascade = CascadeType.ALL)
     private List<StatementLineEntity> lines = new ArrayList<>();
 
@@ -49,6 +57,28 @@ public class Statement {
         this.fileHash = fileHash;
         this.sizeBytes = sizeBytes;
         this.uploadedAt = uploadedAt;
+        this.status = StatementStatus.COMPLETED;
+    }
+
+    public static Statement importing(String fileName, String fileHash, long sizeBytes, Instant uploadedAt) {
+        Statement statement = new Statement(fileName, fileHash, sizeBytes, uploadedAt);
+        statement.status = StatementStatus.IMPORTING;
+        return statement;
+    }
+
+    public void completeImport(int lineCount) {
+        this.lineCount = lineCount;
+        this.status = StatementStatus.COMPLETED;
+    }
+
+    public void rejectImport(String reason) {
+        this.status = StatementStatus.REJECTED;
+        this.failureReason = reason;
+    }
+
+    public void failImport(String reason) {
+        this.status = StatementStatus.FAILED;
+        this.failureReason = reason;
     }
 
     public void addLine(int lineNumber, StatementLine line) {
@@ -78,5 +108,13 @@ public class Statement {
 
     public int getLineCount() {
         return lineCount;
+    }
+
+    public StatementStatus getStatus() {
+        return status;
+    }
+
+    public String getFailureReason() {
+        return failureReason;
     }
 }

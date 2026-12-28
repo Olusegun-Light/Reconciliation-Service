@@ -7,6 +7,7 @@ import com.olusegunlight.reconciliation.breaks.service.StaleBreakException;
 import com.olusegunlight.reconciliation.run.entity.IllegalBreakTransitionException;
 import com.olusegunlight.reconciliation.run.service.RunAlreadyExistsException;
 import com.olusegunlight.reconciliation.run.service.RunNotFoundException;
+import com.olusegunlight.reconciliation.run.service.StatementNotReadyException;
 import com.olusegunlight.reconciliation.statement.parser.InvalidStatementFileException;
 import com.olusegunlight.reconciliation.statement.service.DuplicateStatementException;
 import com.olusegunlight.reconciliation.statement.service.StatementNotFoundException;
@@ -97,6 +98,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleNotAssignee(NotAssigneeException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
         problem.setTitle("Not your break");
+        return problem;
+    }
+
+    @ExceptionHandler(StatementNotReadyException.class)
+    ProblemDetail handleStatementNotReady(StatementNotReadyException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setTitle("Statement not ready");
         return problem;
     }
 }

@@ -9,4 +9,6 @@ import java.util.UUID;
 public interface StatementLineRepository extends JpaRepository<StatementLineEntity, UUID> {
 
     List<StatementLineEntity> findByStatementIdOrderByLineNumber(UUID statementId);
+
+    long countByStatementId(UUID statementId);
 }

@@ -18,6 +18,11 @@ spring:
     multipart:
       max-file-size: 10MB
       max-request-size: 10MB
+  batch:
+    job:
+      enabled: false
+    jdbc:
+      initialize-schema: never
   kafka:
     bootstrap-servers: localhost:9092
     consumer:
@@ -29,6 +34,9 @@ recon:
     topic: ledger.entry-posted
     settlement-account: asset:bank-settlement
     zone: Africa/Lagos
+  imports:
+    inbox: ${java.io.tmpdir}/recon-inbox
+    chunk-size: 500
   breaks:
     zone: Africa/Lagos
     aged-after-days: 7
