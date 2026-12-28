@@ -32,7 +32,8 @@ public class ImportRestartService {
     private final StatementImportOutcome outcome;
 
     public ImportRestartService(StatementRepository statements, JobRepository jobRepository, JobOperator jobOperator,
-                                @Qualifier("applicationTaskExecutor") TaskExecutor taskExecutor, StatementImportOutcome outcome) {
+                                @Qualifier("applicationTaskExecutor") TaskExecutor taskExecutor,
+                                StatementImportOutcome outcome) {
         this.statements = statements;
         this.jobRepository = jobRepository;
         this.jobOperator = jobOperator;
