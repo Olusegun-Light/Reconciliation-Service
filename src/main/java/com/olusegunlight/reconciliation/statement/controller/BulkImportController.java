@@ -3,6 +3,7 @@ package com.olusegunlight.reconciliation.statement.controller;
 import com.olusegunlight.reconciliation.statement.batch.BulkImportService;
 import com.olusegunlight.reconciliation.statement.batch.ImportRestartService;
 import com.olusegunlight.reconciliation.statement.dto.ImportProgressResponse;
+import com.olusegunlight.reconciliation.statement.dto.ImportRunResponse;
 import com.olusegunlight.reconciliation.statement.dto.StatementResponse;
 import com.olusegunlight.reconciliation.statement.entity.Statement;
 import org.springframework.http.MediaType;
@@ -19,6 +20,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -52,5 +54,15 @@ public class BulkImportController {
     @GetMapping("/{id}/progress")
     ImportProgressResponse progress(@PathVariable UUID id) {
         return bulkImports.progress(id);
+    }
+
+    @GetMapping("/{id}/import/runs")
+    List<ImportRunResponse> runs(@PathVariable UUID id) {
+        return restarts.runsOf(id);
+    }
+
+    @PostMapping("/{id}/import/abandon")
+    StatementResponse abandon(@PathVariable UUID id) {
+        return StatementResponse.from(restarts.abandon(id));
     }
 }

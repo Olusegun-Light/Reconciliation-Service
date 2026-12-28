@@ -113,6 +113,36 @@ class ImportRestartTest {
                 .hasStatus(HttpStatus.NOT_FOUND);
     }
 
+    @Test
+    void theRunHistoryShowsTheFailureAndTheRestart() {
+        String run = UUID.randomUUID().toString().substring(0, 8);
+        jdbc.update("INSERT INTO test_outage VALUES (?)", run + "-700");
+        UUID statementId = importFile(fileWithLines(run, 1_234));
+        finished(statementId);
+        jdbc.update("DELETE FROM test_outage");
+        mvc.post().uri("/api/v1/statements/{id}/import/restart", statementId).exchange();
+        finished(statementId);
+
+        assertThat(mvc.get().uri("/api/v1/statements/{id}/import/runs", statementId).exchange())
+                .bodyJson().extractingPath("$[*].status").asArray().containsExactly("FAILED", "COMPLETED");
+        assertThat(mvc.get().uri("/api/v1/statements/{id}/import/runs", statementId).exchange())
+                .bodyJson().extractingPath("$[1].linesRead").isEqualTo(734);
+    }
+
+    @Test
+    void aFailedImportCanBeAbandonedInsteadOfRestarted() {
+        String run = UUID.randomUUID().toString().substring(0, 8);
+        jdbc.update("INSERT INTO test_outage VALUES (?)", run + "-700");
+        UUID statementId = importFile(fileWithLines(run, 1_234));
+        finished(statementId);
+
+        assertThat(mvc.post().uri("/api/v1/statements/{id}/import/abandon", statementId).exchange())
+                .bodyJson().extractingPath("$.status").isEqualTo("REJECTED");
+        assertThat(lines.countByStatementId(statementId)).isZero();
+        assertThat(mvc.post().uri("/api/v1/statements/{id}/import/restart", statementId).exchange())
+                .hasStatus(HttpStatus.CONFLICT);
+    }
+
     private UUID importFile(String csv) {
         return bulkImports.accept("restart.csv", new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)))
                 .getId();
