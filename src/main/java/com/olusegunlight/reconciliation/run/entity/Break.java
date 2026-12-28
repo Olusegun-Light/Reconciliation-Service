@@ -92,6 +92,11 @@ public class Break {
         this.assignedTo = operator;
     }
 
+    public void release() {
+        moveTo(BreakStatus.OPEN);
+        this.assignedTo = null;
+    }
+
     public void resolve(String operator, String resolution, Instant now) {
         moveTo(BreakStatus.RESOLVED);
         this.resolution = resolution;

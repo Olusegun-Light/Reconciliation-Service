@@ -6,6 +6,7 @@ import com.olusegunlight.reconciliation.run.entity.Break;
 import com.olusegunlight.reconciliation.run.repository.BreakRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.olusegunlight.reconciliation.run.entity.BreakStatus;
 
 import java.time.Instant;
 import java.util.List;
@@ -50,6 +51,23 @@ public class BreakService {
     public BreakNote addNote(UUID id, String author, String body) {
         get(id);
         return notes.save(new BreakNote(id, author, body, Instant.now()));
+    }
+
+    @Transactional
+    public Break release(UUID id, long expectedVersion, String operator) {
+        Break found = loadAt(id, expectedVersion);
+        if (!operator.equals(found.getAssignedTo())) {
+            throw new NotAssigneeException(operator, found.getAssignedTo());
+        }
+        found.release();
+        return breaks.saveAndFlush(found);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Break> search(BreakStatus status, String assignedTo) {
+        return assignedTo == null
+                ? breaks.findByStatusOrderByOpenedAtAsc(status)
+                : breaks.findByStatusAndAssignedToOrderByOpenedAtAsc(status, assignedTo);
     }
 
     private Break loadAt(UUID id, long expectedVersion) {

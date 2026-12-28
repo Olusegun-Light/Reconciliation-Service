@@ -2,6 +2,7 @@ package com.olusegunlight.reconciliation.common.exception;
 
 import com.olusegunlight.reconciliation.breaks.controller.PreconditionRequiredException;
 import com.olusegunlight.reconciliation.breaks.service.BreakNotFoundException;
+import com.olusegunlight.reconciliation.breaks.service.NotAssigneeException;
 import com.olusegunlight.reconciliation.breaks.service.StaleBreakException;
 import com.olusegunlight.reconciliation.run.entity.IllegalBreakTransitionException;
 import com.olusegunlight.reconciliation.run.service.RunAlreadyExistsException;
@@ -89,6 +90,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handlePreconditionRequired(PreconditionRequiredException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.PRECONDITION_REQUIRED, ex.getMessage());
         problem.setTitle("If-Match required");
+        return problem;
+    }
+
+    @ExceptionHandler(NotAssigneeException.class)
+    ProblemDetail handleNotAssignee(NotAssigneeException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+        problem.setTitle("Not your break");
         return problem;
     }
 }

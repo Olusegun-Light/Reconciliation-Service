@@ -5,7 +5,9 @@ import com.olusegunlight.reconciliation.breaks.dto.NoteRequest;
 import com.olusegunlight.reconciliation.breaks.dto.NoteResponse;
 import com.olusegunlight.reconciliation.breaks.dto.ResolveRequest;
 import com.olusegunlight.reconciliation.breaks.service.BreakService;
+import com.olusegunlight.reconciliation.run.dto.BreakResponse;
 import com.olusegunlight.reconciliation.run.entity.Break;
+import com.olusegunlight.reconciliation.run.entity.BreakStatus;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -17,8 +19,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -86,5 +90,18 @@ public class BreakController {
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("If-Match must be an ETag from this API, got " + ifMatch);
         }
+    }
+
+    @PostMapping("/{id}/release")
+    ResponseEntity<BreakDetailResponse> release(
+            @PathVariable UUID id,
+            @RequestHeader(value = "If-Match", required = false) String ifMatch,
+            @RequestHeader(OPERATOR) @NotBlank @Size(max = 100) String operator) {
+        return detail(breakService.release(id, versionFrom(ifMatch), operator));
+    }
+
+    @GetMapping
+    List<BreakResponse> search(@RequestParam BreakStatus status, @RequestParam(required = false) String assignedTo) {
+        return breakService.search(status, assignedTo).stream().map(BreakResponse::from).toList();
     }
 }

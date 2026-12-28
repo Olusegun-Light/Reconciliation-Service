@@ -122,6 +122,35 @@ class BreakControllerTest {
         assertThat(resolve("\"1\"", " ", "Booked the fee")).hasStatus(HttpStatus.BAD_REQUEST);
     }
 
+    @Test
+    void onlyTheAssigneeCanHandABreakBack() {
+        investigate("\"0\"", "ada");
+
+        assertThat(release("\"1\"", "obi")).hasStatus(HttpStatus.FORBIDDEN);
+
+        MvcTestResult released = release("\"1\"", "ada");
+        assertThat(released).hasStatusOk().hasHeader("ETag", "\"2\"");
+        assertThat(released).bodyJson().extractingPath("$.status").isEqualTo("OPEN");
+        assertThat(released).bodyJson().extractingPath("$.assignedTo").isNull();
+    }
+
+    @Test
+    void breaksCanBeFoundByStatusAndAssignee() {
+        investigate("\"0\"", "ada");
+
+        assertThat(mvc.get().uri("/api/v1/breaks?status=INVESTIGATING&assignedTo=ada").exchange())
+                .bodyJson().extractingPath("$[*].id").asArray().containsExactly(breakId);
+        assertThat(mvc.get().uri("/api/v1/breaks?status=INVESTIGATING&assignedTo=obi").exchange())
+                .bodyJson().extractingPath("$.length()").isEqualTo(0);
+    }
+
+    private MvcTestResult release(String ifMatch, String operator) {
+        return mvc.post().uri("/api/v1/breaks/{id}/release", breakId)
+                .header("If-Match", ifMatch)
+                .header("X-Operator", operator)
+                .exchange();
+    }
+
     private MvcTestResult investigate(String ifMatch, String operator) {
         return mvc.post().uri("/api/v1/breaks/{id}/investigation", breakId)
                 .header("If-Match", ifMatch)
