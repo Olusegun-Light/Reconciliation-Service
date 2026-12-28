@@ -31,6 +31,7 @@ dependencies {
 	implementation(libs.jackson.dataformat.xml)
 	implementation(libs.spring.boot.starter.kafka)
 	implementation(libs.spring.boot.starter.batch.jdbc)
+	implementation(libs.spring.boot.starter.data.mongodb)
 	runtimeOnly(libs.postgresql)
 
 	testImplementation(libs.spring.boot.test.webmvc)
@@ -41,6 +42,8 @@ dependencies {
 	testImplementation(libs.testcontainers.kafka)
 	testImplementation(libs.awaitility)
 	testImplementation(libs.spring.boot.test.batch)
+	testImplementation(libs.spring.boot.test.data.mongodb)
+	testImplementation(libs.testcontainers.mongodb)
 	testRuntimeOnly(libs.junit.platform.launcher)
 }
 

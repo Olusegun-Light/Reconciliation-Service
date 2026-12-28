@@ -1,9 +1,10 @@
 package com.olusegunlight.reconciliation.statement.service;
 
+import com.olusegunlight.reconciliation.archive.service.StatementArchive;
 import com.olusegunlight.reconciliation.statement.entity.Statement;
 import com.olusegunlight.reconciliation.statement.entity.StatementLineEntity;
-import com.olusegunlight.reconciliation.statement.parser.StatementParser;
 import com.olusegunlight.reconciliation.statement.parser.ParsedLine;
+import com.olusegunlight.reconciliation.statement.parser.StatementParser;
 import com.olusegunlight.reconciliation.statement.repository.StatementLineRepository;
 import com.olusegunlight.reconciliation.statement.repository.StatementRepository;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -19,12 +20,14 @@ public class StatementImportService {
     private final StatementRepository statements;
     private final StatementLineRepository statementLines;
     private final List<StatementParser> parsers;
+    private final StatementArchive archive;
 
     public StatementImportService(StatementRepository statements, List<StatementParser> parsers,
-                                  StatementLineRepository statementLines) {
+                                  StatementLineRepository statementLines, StatementArchive archive) {
         this.statements = statements;
         this.statementLines = statementLines;
         this.parsers = List.copyOf(parsers);
+        this.archive = archive;
     }
 
     public Statement importFile(String fileName, byte[] content) {
@@ -38,6 +41,7 @@ public class StatementImportService {
         });
 
         List<ParsedLine> lines = parserFor(content).parse(content);
+        archive.archive(fileName, hash, content);
         Statement statement = new Statement(fileName, hash, content.length, Instant.now());
         lines.forEach(parsed -> statement.addLine(parsed.lineNumber(), parsed.line()));
 

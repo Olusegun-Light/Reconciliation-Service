@@ -18,6 +18,8 @@ spring:
     multipart:
       max-file-size: 10MB
       max-request-size: 10MB
+  mongodb:
+    uri: mongodb://127.0.0.1:27018/recon
   batch:
     job:
       enabled: false
