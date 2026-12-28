@@ -29,6 +29,11 @@ recon:
     topic: ledger.entry-posted
     settlement-account: asset:bank-settlement
     zone: Africa/Lagos
+  breaks:
+    zone: Africa/Lagos
+    aged-after-days: 7
+    ageing-job-enabled: true
+    ageing-cron: "0 0 7 * * MON-FRI"
 
 server:
   port: 8082

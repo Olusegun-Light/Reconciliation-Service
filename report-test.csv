@@ -1,0 +1,5 @@
+id,value_date,amount,direction,reference,narration
+R1,2026-12-28,75.00,DR,,SMS ALERT FEE
+R2,2026-12-28,20.00,DR,,STAMP DUTY
+R3,2026-12-28,1500.00,CR,FLW-NOT-IN-LEDGER,TRF FROM TUNDE
+

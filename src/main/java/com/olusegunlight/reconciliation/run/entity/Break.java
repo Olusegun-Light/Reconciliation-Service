@@ -54,6 +54,8 @@ public class Break {
     @Version
     private long version;
 
+    private Instant agedAlertedAt;
+
     protected Break() {
     }
 
@@ -90,6 +92,10 @@ public class Break {
     public void startInvestigating(String operator) {
         moveTo(BreakStatus.INVESTIGATING);
         this.assignedTo = operator;
+    }
+
+    public void markAgedAlerted(Instant now) {
+        this.agedAlertedAt = now;
     }
 
     public void release() {
@@ -165,5 +171,9 @@ public class Break {
 
     public long getVersion() {
         return version;
+    }
+
+    public Instant getAgedAlertedAt() {
+        return agedAlertedAt;
     }
 }

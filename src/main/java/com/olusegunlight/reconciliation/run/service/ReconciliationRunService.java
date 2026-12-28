@@ -25,6 +25,7 @@ import com.olusegunlight.reconciliation.statement.service.StatementNotFoundExcep
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -44,16 +45,18 @@ public class ReconciliationRunService {
     private final LedgerLineRepository ledgerLines;
     private final ReconciliationRunRepository runs;
     private final BreakRepository breaks;
+    private final Clock clock;
     private final Reconciler reconciler = new Reconciler();
 
     public ReconciliationRunService(StatementRepository statements, StatementLineRepository statementLines,
                                     LedgerLineRepository ledgerLines, ReconciliationRunRepository runs,
-                                    BreakRepository breaks) {
+                                    BreakRepository breaks, Clock clock) {
         this.statements = statements;
         this.statementLines = statementLines;
         this.ledgerLines = ledgerLines;
         this.runs = runs;
         this.breaks = breaks;
+        this.clock = clock;
     }
 
     @Transactional
@@ -81,7 +84,7 @@ public class ReconciliationRunService {
         List<StatementLine> bank = bankRows.stream().map(DomainMapping::toDomain).toList();
         List<LedgerLine> ledger = ledgerRows.stream().map(DomainMapping::toDomain).toList();
 
-        Instant now = Instant.now();
+        Instant now = Instant.now(clock);
         ReconciliationRun run = runs.save(new ReconciliationRun(statementId, now));
         UUID runId = run.getId();
         int matched = 0;

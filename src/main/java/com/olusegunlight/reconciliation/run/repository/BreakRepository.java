@@ -17,4 +17,6 @@ public interface BreakRepository extends JpaRepository<Break, UUID> {
     List<Break> findByStatusOrderByOpenedAtAsc(BreakStatus status);
 
     List<Break> findByStatusAndAssignedToOrderByOpenedAtAsc(BreakStatus status, String assignedTo);
+
+    List<Break> findByStatusInOrderByOpenedAtAsc(List<BreakStatus> statuses);
 }
