@@ -122,6 +122,25 @@ class BreakReportControllerTest {
         assertThat(BreakReportController.neutralise(null)).isNull();
     }
 
+    @Test
+    void theReportCanBeFilteredByAgeBucket() {
+        clock.advance(Duration.ofDays(4));
+
+        assertThat(mvc.get().uri("/api/v1/breaks/report?bucket=THIS_WEEK").exchange())
+                .bodyJson().extractingPath("$.length()").isEqualTo(2);
+        assertThat(mvc.get().uri("/api/v1/breaks/report?bucket=OVERDUE").exchange())
+                .bodyJson().extractingPath("$.length()").isEqualTo(0);
+    }
+
+    @Test
+    void theSummaryListsEveryBucketEvenWhenEmpty() {
+        MvcTestResult summary = mvc.get().uri("/api/v1/breaks/report/summary").exchange();
+
+        assertThat(summary).bodyJson().extractingPath("$.NEW").isEqualTo(2);
+        assertThat(summary).bodyJson().extractingPath("$.THIS_WEEK").isEqualTo(0);
+        assertThat(summary).bodyJson().extractingPath("$.OVERDUE").isEqualTo(0);
+    }
+
     private static String idOf(MvcTestResult result) {
         return JsonMapper.builder().build().readTree(result.getResponse().getContentAsByteArray()).get("id").asString();
     }

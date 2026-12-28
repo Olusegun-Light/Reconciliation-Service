@@ -12,7 +12,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class BreakReportService {
@@ -52,6 +54,16 @@ public class BreakReportService {
                     daysOpen(found, now), found.getAssignedTo() == null ? "nobody" : found.getAssignedTo());
         }
         return aged;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<AgeBucket, Long> summary() {
+        Map<AgeBucket, Long> counts = new EnumMap<>(AgeBucket.class);
+        for (AgeBucket bucket : AgeBucket.values()) {
+            counts.put(bucket, 0L);
+        }
+        unresolved().forEach(row -> counts.merge(row.ageBucket(), 1L, Long::sum));
+        return counts;
     }
 
     private BreakReportRow toRow(Break found, Instant now) {
