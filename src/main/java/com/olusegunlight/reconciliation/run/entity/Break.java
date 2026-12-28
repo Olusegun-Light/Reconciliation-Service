@@ -8,6 +8,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -42,6 +43,17 @@ public class Break {
     @Column(nullable = false)
     private Instant openedAt;
 
+    private String assignedTo;
+
+    private String resolution;
+
+    private String resolvedBy;
+
+    private Instant resolvedAt;
+
+    @Version
+    private long version;
+
     protected Break() {
     }
 
@@ -73,6 +85,25 @@ public class Break {
 
     public static Break onlyInLedger(UUID runId, String ledgerEntryId, Instant now) {
         return new Break(runId, BreakKind.ONLY_IN_LEDGER, null, ledgerEntryId, null, null, now);
+    }
+
+    public void startInvestigating(String operator) {
+        moveTo(BreakStatus.INVESTIGATING);
+        this.assignedTo = operator;
+    }
+
+    public void resolve(String operator, String resolution, Instant now) {
+        moveTo(BreakStatus.RESOLVED);
+        this.resolution = resolution;
+        this.resolvedBy = operator;
+        this.resolvedAt = now;
+    }
+
+    private void moveTo(BreakStatus next) {
+        if (!status.canMoveTo(next)) {
+            throw new IllegalBreakTransitionException(status, next);
+        }
+        this.status = next;
     }
 
     public UUID getId() {
@@ -109,5 +140,25 @@ public class Break {
 
     public Instant getOpenedAt() {
         return openedAt;
+    }
+
+    public String getAssignedTo() {
+        return assignedTo;
+    }
+
+    public String getResolution() {
+        return resolution;
+    }
+
+    public String getResolvedBy() {
+        return resolvedBy;
+    }
+
+    public Instant getResolvedAt() {
+        return resolvedAt;
+    }
+
+    public long getVersion() {
+        return version;
     }
 }

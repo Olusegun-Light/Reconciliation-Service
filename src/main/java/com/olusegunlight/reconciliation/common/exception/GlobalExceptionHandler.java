@@ -1,5 +1,9 @@
 package com.olusegunlight.reconciliation.common.exception;
 
+import com.olusegunlight.reconciliation.breaks.controller.PreconditionRequiredException;
+import com.olusegunlight.reconciliation.breaks.service.BreakNotFoundException;
+import com.olusegunlight.reconciliation.breaks.service.StaleBreakException;
+import com.olusegunlight.reconciliation.run.entity.IllegalBreakTransitionException;
 import com.olusegunlight.reconciliation.run.service.RunAlreadyExistsException;
 import com.olusegunlight.reconciliation.run.service.RunNotFoundException;
 import com.olusegunlight.reconciliation.statement.parser.InvalidStatementFileException;
@@ -7,6 +11,7 @@ import com.olusegunlight.reconciliation.statement.service.DuplicateStatementExce
 import com.olusegunlight.reconciliation.statement.service.StatementNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
@@ -55,6 +60,35 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleRunNotFound(RunNotFoundException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
         problem.setTitle("Run not found");
+        return problem;
+    }
+
+    @ExceptionHandler(BreakNotFoundException.class)
+    ProblemDetail handleBreakNotFound(BreakNotFoundException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+        problem.setTitle("Break not found");
+        return problem;
+    }
+
+    @ExceptionHandler(IllegalBreakTransitionException.class)
+    ProblemDetail handleIllegalTransition(IllegalBreakTransitionException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setTitle("Illegal break transition");
+        return problem;
+    }
+
+    @ExceptionHandler({StaleBreakException.class, ObjectOptimisticLockingFailureException.class})
+    ProblemDetail handleStale(RuntimeException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.PRECONDITION_FAILED,
+                "The break changed since you loaded it. Reload it and try again.");
+        problem.setTitle("Break was modified");
+        return problem;
+    }
+
+    @ExceptionHandler(PreconditionRequiredException.class)
+    ProblemDetail handlePreconditionRequired(PreconditionRequiredException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.PRECONDITION_REQUIRED, ex.getMessage());
+        problem.setTitle("If-Match required");
         return problem;
     }
 }
