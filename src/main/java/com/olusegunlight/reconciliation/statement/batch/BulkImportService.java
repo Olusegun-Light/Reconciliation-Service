@@ -8,7 +8,6 @@ import com.olusegunlight.reconciliation.statement.service.DuplicateStatementExce
 import com.olusegunlight.reconciliation.statement.service.StatementNotFoundException;
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.parameters.JobParameters;
-import org.springframework.batch.core.job.parameters.JobParametersBuilder;
 import org.springframework.batch.core.launch.JobOperator;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.task.TaskExecutor;
@@ -74,10 +73,7 @@ public class BulkImportService {
     }
 
     public void run(UUID statementId, Path file) {
-        JobParameters parameters = new JobParametersBuilder()
-                .addString(StatementImportJobConfig.STATEMENT_ID, statementId.toString())
-                .addString(StatementImportJobConfig.FILE, file.toString())
-                .toJobParameters();
+        JobParameters parameters = StatementImportJobConfig.parametersFor(statementId, file);
         try {
             jobOperator.start(statementImportJob, parameters);
         } catch (Exception e) {

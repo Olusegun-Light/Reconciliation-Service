@@ -86,6 +86,14 @@ public class Statement {
         lineCount = lines.size();
     }
 
+    public void restartImport() {
+        if (status != StatementStatus.FAILED) {
+            throw new IllegalStateException("Only a FAILED import can be restarted, this one is " + status);
+        }
+        this.status = StatementStatus.IMPORTING;
+        this.failureReason = null;
+    }
+
     public UUID getId() {
         return id;
     }

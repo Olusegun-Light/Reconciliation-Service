@@ -4,5 +4,7 @@ spring:
       auto-startup: false
 
 recon:
+  imports:
+    inbox: build/test-inbox
   breaks:
     ageing-job-enabled: false

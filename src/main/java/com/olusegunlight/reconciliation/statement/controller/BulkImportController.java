@@ -1,6 +1,7 @@
 package com.olusegunlight.reconciliation.statement.controller;
 
 import com.olusegunlight.reconciliation.statement.batch.BulkImportService;
+import com.olusegunlight.reconciliation.statement.batch.ImportRestartService;
 import com.olusegunlight.reconciliation.statement.dto.ImportProgressResponse;
 import com.olusegunlight.reconciliation.statement.dto.StatementResponse;
 import com.olusegunlight.reconciliation.statement.entity.Statement;
@@ -25,9 +26,16 @@ import java.util.UUID;
 public class BulkImportController {
 
     private final BulkImportService bulkImports;
+    private final ImportRestartService restarts;
 
-    public BulkImportController(BulkImportService bulkImports) {
+    public BulkImportController(BulkImportService bulkImports, ImportRestartService restarts) {
         this.bulkImports = bulkImports;
+        this.restarts = restarts;
+    }
+
+    @PostMapping("/{id}/import/restart")
+    ResponseEntity<StatementResponse> restart(@PathVariable UUID id) {
+        return ResponseEntity.accepted().body(StatementResponse.from(restarts.restart(id)));
     }
 
     @PostMapping(path = "/bulk", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

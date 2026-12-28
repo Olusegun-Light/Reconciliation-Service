@@ -8,6 +8,7 @@ import com.olusegunlight.reconciliation.run.entity.IllegalBreakTransitionExcepti
 import com.olusegunlight.reconciliation.run.service.RunAlreadyExistsException;
 import com.olusegunlight.reconciliation.run.service.RunNotFoundException;
 import com.olusegunlight.reconciliation.run.service.StatementNotReadyException;
+import com.olusegunlight.reconciliation.statement.batch.ImportNotRestartableException;
 import com.olusegunlight.reconciliation.statement.parser.InvalidStatementFileException;
 import com.olusegunlight.reconciliation.statement.service.DuplicateStatementException;
 import com.olusegunlight.reconciliation.statement.service.StatementNotFoundException;
@@ -105,6 +106,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleStatementNotReady(StatementNotReadyException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
         problem.setTitle("Statement not ready");
+        return problem;
+    }
+
+    @ExceptionHandler(ImportNotRestartableException.class)
+    ProblemDetail handleNotRestartable(ImportNotRestartableException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setTitle("Import cannot be restarted");
         return problem;
     }
 }

@@ -4,6 +4,8 @@ import com.olusegunlight.reconciliation.statement.parser.CsvStatementParser;
 import org.springframework.batch.core.configuration.annotation.StepScope;
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.builder.JobBuilder;
+import org.springframework.batch.core.job.parameters.JobParameters;
+import org.springframework.batch.core.job.parameters.JobParametersBuilder;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.step.Step;
 import org.springframework.batch.core.step.builder.StepBuilder;
@@ -20,6 +22,7 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import javax.sql.DataSource;
+import java.nio.file.Path;
 import java.util.UUID;
 
 @Configuration
@@ -29,6 +32,19 @@ public class StatementImportJobConfig {
     public static final String JOB_NAME = "statementImport";
     public static final String STATEMENT_ID = "statementId";
     public static final String FILE = "file";
+
+    public static JobParameters parametersFor(UUID statementId, Path file) {
+        return new JobParametersBuilder()
+                .addString(STATEMENT_ID, statementId.toString())
+                .addString(FILE, file.toString(), false)
+                .toJobParameters();
+    }
+
+    public static JobParameters identifyingParametersFor(UUID statementId) {
+        return new JobParametersBuilder()
+                .addString(STATEMENT_ID, statementId.toString())
+                .toJobParameters();
+    }
 
     private static final String INSERT_LINE = """
             INSERT INTO statement_lines
