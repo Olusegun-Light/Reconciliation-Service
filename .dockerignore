@@ -1,0 +1,9 @@
+build/
+.gradle/
+.idea/
+.git/
+*.iml
+.DS_Store
+.env
+HELP.md
+*.csv

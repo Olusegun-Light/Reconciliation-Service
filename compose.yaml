@@ -27,6 +27,34 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+  app:
+    build: .
+    container_name: recon-app
+    profiles: [ "app" ]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://recon-postgres:5432/recon
+      SPRING_DATASOURCE_USERNAME: recon
+      SPRING_DATASOURCE_PASSWORD: recon
+      SPRING_MONGODB_URI: mongodb://recon-mongo:27017/recon
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SPRINGDOC_API_DOCS_ENABLED: "true"
+      SPRINGDOC_SWAGGER_UI_ENABLED: "true"
+    networks:
+      - default
+      - ledger
+    ports:
+      - "127.0.0.1:8082:8082"
+
+networks:
+  ledger:
+    name: ledger-service_default
+    external: true
 
 volumes:
   recon-pgdata:
