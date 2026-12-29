@@ -39,6 +39,11 @@ recon:
   imports:
     inbox: ${java.io.tmpdir}/recon-inbox
     chunk-size: 500
+  partitions:
+    job-enabled: true
+    cron: "0 0 3 1 * *"
+    months-ahead: 2
+    zone: Africa/Lagos
   breaks:
     zone: Africa/Lagos
     aged-after-days: 7

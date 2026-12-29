@@ -4,6 +4,8 @@ spring:
       auto-startup: false
 
 recon:
+  partitions:
+    job-enabled: false
   imports:
     inbox: build/test-inbox
   breaks:
