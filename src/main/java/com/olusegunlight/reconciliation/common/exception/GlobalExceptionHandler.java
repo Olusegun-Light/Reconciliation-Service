@@ -4,6 +4,7 @@ import com.olusegunlight.reconciliation.breaks.controller.PreconditionRequiredEx
 import com.olusegunlight.reconciliation.breaks.service.BreakNotFoundException;
 import com.olusegunlight.reconciliation.breaks.service.NotAssigneeException;
 import com.olusegunlight.reconciliation.breaks.service.StaleBreakException;
+import com.olusegunlight.reconciliation.ledger.partition.PartitionNotDetachableException;
 import com.olusegunlight.reconciliation.run.entity.IllegalBreakTransitionException;
 import com.olusegunlight.reconciliation.run.service.RunAlreadyExistsException;
 import com.olusegunlight.reconciliation.run.service.RunNotFoundException;
@@ -113,6 +114,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleNotRestartable(ImportNotRestartableException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
         problem.setTitle("Import cannot be restarted");
+        return problem;
+    }
+
+    @ExceptionHandler(PartitionNotDetachableException.class)
+    ProblemDetail handleNotDetachable(PartitionNotDetachableException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setTitle("Partition cannot be detached");
         return problem;
     }
 }
