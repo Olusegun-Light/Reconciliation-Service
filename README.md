@@ -80,6 +80,7 @@ Tests: `./gradlew test` (needs Docker: integration tests use Testcontainers for 
 
 Try it: make a deposit in the ledger's Swagger with `"reference": "FLW-1"`, upload a CSV with a line
 for the same reference and amount, then reconcile it.
+Sample files are in samples/.
 
 ```csv
 id,value_date,amount,direction,reference,narration
