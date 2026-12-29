@@ -1,6 +1,7 @@
 package com.olusegunlight.reconciliation.statement.controller;
 
 import com.olusegunlight.reconciliation.statement.dto.CurrencyTotals;
+import com.olusegunlight.reconciliation.statement.dto.DailyTotals;
 import com.olusegunlight.reconciliation.statement.repository.StatementTotalsQuery;
 import com.olusegunlight.reconciliation.statement.service.StatementImportService;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,5 +26,11 @@ public class StatementTotalsController {
     List<CurrencyTotals> totals(@PathVariable UUID id) {
         statements.get(id);
         return totals.totalsFor(id);
+    }
+
+    @GetMapping("/api/v1/statements/{id}/totals/daily")
+    List<DailyTotals> dailyTotals(@PathVariable UUID id) {
+        statements.get(id);
+        return totals.dailyTotalsFor(id);
     }
 }

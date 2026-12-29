@@ -111,6 +111,33 @@ class StatementArchiveTest {
         assertThat(totals).bodyJson().extractingPath("$[0].lineCount").isEqualTo(3);
     }
 
+    @Test
+    void theArchiveCanBeListedByFormatWithoutTheContent() {
+        String csv = HEADER + "L1,2027-09-01,10.00,CR,FLW-L1,LIST " + UUID.randomUUID() + "\n";
+        upload("listed.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8));
+
+        MvcTestResult listed = mvc.get().uri("/api/v1/archive?format=CSV").exchange();
+
+        assertThat(listed).bodyJson().extractingPath("$[0].fileName").isEqualTo("listed.csv");
+        assertThat(listed).bodyJson().doesNotHavePath("$[0].content");
+    }
+
+    @Test
+    void dailyTotalsAreGroupedByValueDate() {
+        String csv = HEADER
+                + "D1,2027-09-01,100.00,CR,FLW-D1,DAY ONE " + UUID.randomUUID() + "\n"
+                + "D2,2027-09-02,40.00,DR,,DAY TWO\n"
+                + "D3,2027-09-02,60.00,CR,FLW-D3,DAY TWO\n";
+        String statementId = idOf(upload("daily.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8)));
+
+        MvcTestResult daily = mvc.get().uri("/api/v1/statements/{id}/totals/daily", statementId).exchange();
+
+        assertThat(daily).bodyJson().extractingPath("$[*].valueDate").asArray()
+                .containsExactly("2027-09-01", "2027-09-02");
+        assertThat(daily).bodyJson().extractingPath("$[1].totalIn").isEqualTo(6_000);
+        assertThat(daily).bodyJson().extractingPath("$[1].totalOut").isEqualTo(4_000);
+    }
+
     private MvcTestResult upload(String fileName, String contentType, byte[] content) {
         MockMultipartFile file = new MockMultipartFile("file", fileName, contentType, content);
         return mvc.post().uri("/api/v1/statements").multipart().file(file).exchange();
