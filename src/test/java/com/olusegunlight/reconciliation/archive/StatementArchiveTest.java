@@ -138,6 +138,30 @@ class StatementArchiveTest {
         assertThat(daily).bodyJson().extractingPath("$[1].totalOut").isEqualTo(4_000);
     }
 
+    @Test
+    void totalsForSeveralStatementsComeBackInTheOrderAsked() {
+        String first = idOf(upload("many-1.csv", "text/csv", uniqueCsv("M1,2027-10-01,100.00,CR,FLW-M1,FIRST")));
+        String second = idOf(upload("many-2.csv", "text/csv", uniqueCsv("M2,2027-10-01,30.00,DR,,SECOND")));
+
+        MvcTestResult result = mvc.get().uri("/api/v1/statements/totals?ids={a},{b}", second, first).exchange();
+
+        assertThat(result).bodyJson().extractingPath("$[*].statementId").asArray().containsExactly(second, first);
+        assertThat(result).bodyJson().extractingPath("$[0].totals[0].totalOut").isEqualTo(3_000);
+        assertThat(result).bodyJson().extractingPath("$[1].totals[0].totalIn").isEqualTo(10_000);
+    }
+
+    @Test
+    void oneUnknownStatementMakesTheWholeRequestNotFound() {
+        String known = idOf(upload("many-3.csv", "text/csv", uniqueCsv("M3,2027-10-01,5.00,CR,FLW-M3,KNOWN")));
+
+        assertThat(mvc.get().uri("/api/v1/statements/totals?ids={a},{b}", known, UUID.randomUUID()).exchange())
+                .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    private static byte[] uniqueCsv(String line) {
+        return (HEADER + line + " " + UUID.randomUUID() + "\n").getBytes(StandardCharsets.UTF_8);
+    }
+
     private MvcTestResult upload(String fileName, String contentType, byte[] content) {
         MockMultipartFile file = new MockMultipartFile("file", fileName, contentType, content);
         return mvc.post().uri("/api/v1/statements").multipart().file(file).exchange();

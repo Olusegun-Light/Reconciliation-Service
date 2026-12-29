@@ -7,6 +7,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -57,6 +58,17 @@ class ConcurrencyBasicsTest {
                 .isInstanceOf(CompletionException.class)
                 .hasCauseInstanceOf(IllegalStateException.class)
                 .hasRootCauseMessage("bank API is down");
+    }
+
+    @Test
+    void aSlowPartCanFallBackToADefaultInsteadOfFailing() {
+        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            CompletableFuture<Long> slow = CompletableFuture.supplyAsync(() -> slowly(2_000, 42L), executor)
+                    .completeOnTimeout(-1L, 100, TimeUnit.MILLISECONDS);
+
+            assertThat(slow.join()).isEqualTo(-1L);
+            executor.shutdownNow();
+        }
     }
 
     private static long slowly(long millis, long result) {
