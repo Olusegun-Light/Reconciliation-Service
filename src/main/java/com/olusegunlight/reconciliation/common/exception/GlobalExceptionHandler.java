@@ -4,6 +4,7 @@ import com.olusegunlight.reconciliation.breaks.controller.PreconditionRequiredEx
 import com.olusegunlight.reconciliation.breaks.service.BreakNotFoundException;
 import com.olusegunlight.reconciliation.breaks.service.NotAssigneeException;
 import com.olusegunlight.reconciliation.breaks.service.StaleBreakException;
+import com.olusegunlight.reconciliation.dashboard.service.DashboardUnavailableException;
 import com.olusegunlight.reconciliation.ledger.partition.PartitionNotDetachableException;
 import com.olusegunlight.reconciliation.run.entity.IllegalBreakTransitionException;
 import com.olusegunlight.reconciliation.run.service.RunAlreadyExistsException;
@@ -121,6 +122,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleNotDetachable(PartitionNotDetachableException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
         problem.setTitle("Partition cannot be detached");
+        return problem;
+    }
+
+    @ExceptionHandler(DashboardUnavailableException.class)
+    ProblemDetail handleDashboardUnavailable(DashboardUnavailableException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+        problem.setTitle("Dashboard unavailable");
         return problem;
     }
 }

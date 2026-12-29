@@ -1,6 +1,9 @@
 spring:
   application:
     name: reconciliation-service
+  threads:
+    virtual:
+      enabled: true
   datasource:
     url: jdbc:postgresql://127.0.0.1:5436/recon
     username: recon
